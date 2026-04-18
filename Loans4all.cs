@@ -1,22 +1,27 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-public class Loan {
+using System.Globalization;
+public class Loan
+{
     public int Id { get; set; }
-    public string Name { get; set; }
+    public string Name { get; set; } = string.Empty;
     public double Amount { get; set; }
     public DateTime DueDate { get; set; }
-    public string Status { get; set; }
+    public string Status { get; set; } = string.Empty;
 }
-public class Loansforall {
+public class Loansforall
+{
     static List<Loan> loans = new List<Loan>();
     static int nextId = 1;
     static string filePath = "loans.json";
-    static void Main() {
+    static void Main()
+    {
         LoadFromFile();
 
-        while (true){
+        while (true)
+        {
             Console.WriteLine("-=-=- Welcome to Loansforall! -=-=-");
             Console.WriteLine("1. Add loan");
             Console.WriteLine("2. View loans");
@@ -25,8 +30,8 @@ public class Loansforall {
             Console.WriteLine("5. Check notifications");
             Console.WriteLine("6. Exit");
 
-            Console.Write("Choose option: ");
-            int choice = Convert.ToInt32(Console.ReadLine());
+            int choice = ReadInt("Choose option: ");
+            Console.WriteLine("-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n");
 
             switch (choice)
             {
@@ -38,31 +43,35 @@ public class Loansforall {
                 case 6: Console.WriteLine("Exiting..."); return;
                 default: Console.WriteLine("Invalid option.\n"); break;
             }
+
+            Console.WriteLine("-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n");
         }
     }
-    static void SaveToFile(){
+    static void SaveToFile()
+    {
         string json = JsonSerializer.Serialize(loans, new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(filePath, json);
     }
-    static void LoadFromFile(){
-        if (File.Exists(filePath)){
+    static void LoadFromFile()
+    {
+        if (File.Exists(filePath))
+        {
             string json = File.ReadAllText(filePath);
             loans = JsonSerializer.Deserialize<List<Loan>>(json) ?? new List<Loan>();
             if (loans.Count > 0)
                 nextId = loans[^1].Id + 1;
         }
     }
-    static void AddLoan(){
-        Console.Write("Enter borrower's name: ");
-        string name = Console.ReadLine();
+    static void AddLoan()
+    {
+        string name = ReadNonEmptyString("Enter borrower's name: ");
 
-        Console.Write("Enter loan amount: ");
-        double amount = Convert.ToDouble(Console.ReadLine());
+        double amount = ReadDouble("Enter loan amount: ");
 
-        Console.Write("Enter due date (yyyy-mm-dd): ");
-        DateTime dueDate = DateTime.Parse(Console.ReadLine());
+        DateTime dueDate = ReadDate("Enter due date (yyyy-mm-dd): ");
 
-        loans.Add(new Loan {
+        loans.Add(new Loan
+        {
             Id = nextId++,
             Name = name,
             Amount = amount,
@@ -96,8 +105,7 @@ public class Loansforall {
 
     static void UpdateLoan()
     {
-        Console.Write("Enter Loan ID to update: ");
-        int id = Convert.ToInt32(Console.ReadLine());
+        int id = ReadInt("Enter Loan ID to update: ");
 
         var loan = loans.Find(l => l.Id == id);
 
@@ -107,17 +115,13 @@ public class Loansforall {
             return;
         }
 
-        Console.Write("New name: ");
-        loan.Name = Console.ReadLine();
+        loan.Name = ReadNonEmptyString("New name: ");
 
-        Console.Write("New amount: ");
-        loan.Amount = Convert.ToDouble(Console.ReadLine());
+        loan.Amount = ReadDouble("New amount: ");
 
-        Console.Write("New due date (yyyy-mm-dd): ");
-        loan.DueDate = DateTime.Parse(Console.ReadLine());
+        loan.DueDate = ReadDate("New due date (yyyy-mm-dd): ");
 
-        Console.Write("Mark as paid? (yes/no): ");
-        string paid = Console.ReadLine().ToLower();
+        string paid = ReadNonEmptyString("Mark as paid? (yes/no): ").ToLower();
 
         if (paid == "yes")
             loan.Status = "Paid";
@@ -128,8 +132,7 @@ public class Loansforall {
 
     static void DeleteLoan()
     {
-        Console.Write("Enter Loan ID: ");
-        int id = Convert.ToInt32(Console.ReadLine());
+        int id = ReadInt("Enter Loan ID: ");
 
         var loan = loans.Find(l => l.Id == id);
 
@@ -172,5 +175,54 @@ public class Loansforall {
         }
 
         Console.WriteLine("-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-\n");
+    }
+
+    
+    static string ReadNonEmptyString(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string? input = Console.ReadLine();
+            if (!string.IsNullOrWhiteSpace(input))
+                return input;
+            Console.WriteLine("Input is required. Please try again.");
+        }
+    }
+
+    static int ReadInt(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string? input = Console.ReadLine();
+            if (int.TryParse(input, out int value))
+                return value;
+            Console.WriteLine("Please enter a valid integer.");
+        }
+    }
+
+    static double ReadDouble(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string? input = Console.ReadLine();
+            if (double.TryParse(input, NumberStyles.Any, CultureInfo.InvariantCulture, out double value))
+                return value;
+            Console.WriteLine("Please enter a valid number (use dot as decimal separator).");
+        }
+    }
+
+    static DateTime ReadDate(string prompt)
+    {
+        while (true)
+        {
+            Console.Write(prompt);
+            string? input = Console.ReadLine();
+            if (DateTime.TryParse(input, out DateTime dt))
+                return dt;
+            Console.WriteLine("Please enter a valid date (e.g. 2023-12-31).");
+        }
     }
 }
